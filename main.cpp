@@ -6,6 +6,7 @@
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/desktop/view/Window.hpp>
 #include <hyprland/src/config/ConfigManager.hpp>
+#include <hyprland/src/config/shared/parserUtils/ParserUtils.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 
@@ -33,15 +34,25 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         throw std::runtime_error("[hypractive] Version mismatch");
     }
 
-    HyprlandAPI::addConfigValue(PHANDLE, "plugin:hypractive:enabled", Hyprlang::INT{1});
-    HyprlandAPI::addConfigValue(PHANDLE, "plugin:hypractive:dot_size", Hyprlang::INT{10});
-    HyprlandAPI::addConfigValue(PHANDLE, "plugin:hypractive:dot_offset_x", Hyprlang::INT{0});
-    HyprlandAPI::addConfigValue(PHANDLE, "plugin:hypractive:dot_offset_y", Hyprlang::INT{0});
-    HyprlandAPI::addConfigValue(PHANDLE, "plugin:hypractive:dot_color", Hyprlang::INT{*configStringToInt("rgba(ff0000aa)")});
-    HyprlandAPI::addConfigValue(PHANDLE, "plugin:hypractive:dot_rounding", Hyprlang::INT{-1});
-    HyprlandAPI::addConfigValue(PHANDLE, "plugin:hypractive:decorate_under", Hyprlang::INT{0});
-    HyprlandAPI::addConfigValue(PHANDLE, "plugin:hypractive:decorate_floating", Hyprlang::INT{1});
-    HyprlandAPI::addConfigValue(PHANDLE, "plugin:hypractive:decorate_grouped", Hyprlang::INT{1});
+    vars.enabled          = makeShared<Config::Values::CBoolValue>("plugin:hypractive:enabled", "Whether to show active window indicator", true);
+    vars.dotSize          = makeShared<Config::Values::CIntValue>("plugin:hypractive:dot_size", "Size of the window indicator", 10);
+    vars.dotOffsetX       = makeShared<Config::Values::CIntValue>("plugin:hypractive:dot_offset_x", "X offset for the window indicator", 0);
+    vars.dotOffsetY       = makeShared<Config::Values::CIntValue>("plugin:hypractive:dot_offset_y", "Y offset for the window indicator", 0);
+    vars.dotColor         = makeShared<Config::Values::CColorValue>("plugin:hypractive:dot_color", "Color of the indicator", 0xff0000aa);
+    vars.dotRounding      = makeShared<Config::Values::CIntValue>("plugin:hypractive:dot_rounding", "Rounding for the indicator", -1);
+    vars.decorateUnder    = makeShared<Config::Values::CBoolValue>("plugin:hypractive:decorate_under", "Whether to draw decoration under or over window", false);
+    vars.decorateFloating = makeShared<Config::Values::CBoolValue>("plugin:hypractive:decorate_floating", "Wether to decorate floating windows", true);
+    vars.decorateGrouped  = makeShared<Config::Values::CBoolValue>("plugin:hypractive:decorate_grouped", "Wether to decorate grouped windows", true);
+
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.enabled);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.dotSize);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.dotOffsetX);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.dotOffsetY);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.dotColor);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.dotRounding);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.decorateUnder);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.decorateFloating);
+    HyprlandAPI::addConfigValueV2(PHANDLE, vars.decorateGrouped);
 
     HyprlandAPI::reloadConfig();
 

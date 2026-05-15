@@ -13,12 +13,16 @@ class CDotPassElement : public IPassElement {
     CDotPassElement(const SDotData& data_);
     virtual ~CDotPassElement() = default;
 
-    virtual void        draw(const CRegion& damage);
-    virtual bool        needsLiveBlur();
-    virtual bool        needsPrecomputeBlur();
+    virtual std::vector<UP<IPassElement>> draw() override;
+    virtual bool                          needsLiveBlur() override;
+    virtual bool                          needsPrecomputeBlur() override;
 
-    virtual const char* passName() {
+    virtual const char*                   passName() override {
         return "CDotPassElement";
+    }
+
+    virtual ePassElementType type() override {
+        return EK_CUSTOM;
     }
 
   private:

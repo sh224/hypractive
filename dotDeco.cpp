@@ -1,11 +1,17 @@
 #include "dotDeco.hpp"
 
+#include <algorithm>
+
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/view/Window.hpp>
 #include <hyprland/src/render/Renderer.hpp>
+#include <hyprutils/memory/Casts.hpp>
 #include "DotPassElement.hpp"
 #include "globals.hpp"
+
+using namespace Hyprutils::Memory;
+using namespace Render::GL;
 
 CHyprdot::CHyprdot(PHLWINDOW pWindow) : IHyprWindowDecoration(pWindow), m_pWindow(pWindow) {
     ;
@@ -34,8 +40,8 @@ uint64_t CHyprdot::getDecorationFlags() {
 }
 
 eDecorationLayer CHyprdot::getDecorationLayer() {
-    static auto* const PUNDER = (Hyprlang::INT* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hypractive:decorate_under")->getDataStaticPtr();
-    if (**PUNDER == 1) {
+    const auto PUNDER = vars.decorateUnder->value();
+    if (PUNDER) {
         return DECORATION_LAYER_UNDER;
     }
     return DECORATION_LAYER_OVER;
@@ -46,8 +52,8 @@ std::string CHyprdot::getDisplayName() {
 }
 
 void CHyprdot::draw(PHLMONITOR pMonitor, const float& a) {
-    static auto* const PENABLED = (Hyprlang::INT* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hypractive:enabled")->getDataStaticPtr();
-    if (!validMapped(m_pWindow) || !**PENABLED)
+    const auto PENABLED = vars.enabled->value();
+    if (!validMapped(m_pWindow) || !PENABLED)
         return;
 
     const auto PWINDOW = m_pWindow.lock();
@@ -55,11 +61,11 @@ void CHyprdot::draw(PHLMONITOR pMonitor, const float& a) {
     if (!PWINDOW->m_ruleApplicator->decorate().valueOrDefault())
         return;
 
-    static auto* const PDFLOAT = (Hyprlang::INT* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hypractive:decorate_floating")->getDataStaticPtr();
-    static auto* const PDGROUP = (Hyprlang::INT* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hypractive:decorate_grouped")->getDataStaticPtr();
-    if (**PDFLOAT == 0 && PWINDOW->m_isFloating)
+    const auto PDFLOAT = vars.decorateFloating->value();
+    const auto PDGROUP = vars.decorateGrouped->value();
+    if (PDFLOAT && PWINDOW->m_isFloating)
         return;
-    if (**PDGROUP == 0 && PWINDOW->m_group)
+    if (PDGROUP && PWINDOW->m_group)
         return;
 
     CDotPassElement::SDotData data;
@@ -80,23 +86,23 @@ void CHyprdot::drawPass(PHLMONITOR pMonitor, const float& a) {
     fullBox.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, m_pWindow.lock()));
     fullBox.translate(PWINDOW->m_floatingOffset - pMonitor->m_position + WORKSPACEOFFSET);
 
-    static auto* const PSIZE = (Hyprlang::INT* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hypractive:dot_size")->getDataStaticPtr();
-    static auto* const POFFX = (Hyprlang::INT* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hypractive:dot_offset_x")->getDataStaticPtr();
-    static auto* const POFFY = (Hyprlang::INT* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hypractive:dot_offset_y")->getDataStaticPtr();
+    const auto   PSIZE = vars.dotSize->value();
+    const auto   POFFX = vars.dotOffsetX->value();
+    const auto   POFFY = vars.dotOffsetY->value();
 
-    const double       size = (double)std::max<long>(1, **PSIZE);
-    const double       x    = fullBox.x + fullBox.w - size * 0.5 + **POFFX;
-    const double       y    = fullBox.y - size * 0.5 - **POFFY;
-    const CBox         box  = {x, y, size, size};
+    const double size = (double)std::max<long>(1, PSIZE);
+    const double x    = fullBox.x + fullBox.w - size * 0.5 + POFFX;
+    const double y    = fullBox.y - size * 0.5 - POFFY;
+    const CBox   box  = {x, y, size, size};
 
     m_bLastRelativeBox = box;
 
-    static auto* const PCOLOR = (Hyprlang::INT* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hypractive:dot_color")->getDataStaticPtr();
-    static auto* const PROUND = (Hyprlang::INT* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hypractive:dot_rounding")->getDataStaticPtr();
+    const auto PCOLOR = CHyprColor{static_cast<uint64_t>(vars.dotColor->value())};
+    const auto PROUND = vars.dotRounding->value();
 
-    int                rounding = (**PROUND < 0) ? PWINDOW->rounding() : **PROUND;
+    int        rounding = (PROUND < 0) ? PWINDOW->rounding() : PROUND;
 
-    g_pHyprOpenGL->renderRect(box, CHyprColor(**PCOLOR), {.round = rounding, .roundingPower = PWINDOW->roundingPower()});
+    g_pHyprOpenGL->renderRect(box, CHyprColor(PCOLOR), {.round = rounding, .roundingPower = PWINDOW->roundingPower()});
 }
 
 eDecorationType CHyprdot::getDecorationType() {

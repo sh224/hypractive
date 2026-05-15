@@ -1,6 +1,6 @@
 # hypractive
 
-Adds a minimalistic indicator in the top right corner of the active window.
+Adds a minimal indicator in the top right corner of the active window.
 
 Example config:
 
