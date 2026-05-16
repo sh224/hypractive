@@ -63,7 +63,7 @@ void CHyprdot::draw(PHLMONITOR pMonitor, const float& a) {
 
     const auto PDFLOAT = vars.decorateFloating->value();
     const auto PDGROUP = vars.decorateGrouped->value();
-    if (PDFLOAT && PWINDOW->m_isFloating)
+    if (!PDFLOAT && PWINDOW->m_isFloating)
         return;
     if (PDGROUP && PWINDOW->m_group)
         return;
