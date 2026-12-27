@@ -8,7 +8,6 @@
 #include <string>
 #include <string_view>
 #include <unordered_set>
-#include <variant>
 
 #include <hyprland/src/config/shared/parserUtils/ParserUtils.hpp>
 #include <hyprland/src/debug/log/Logger.hpp>
@@ -17,24 +16,24 @@
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprutils/string/Numeric.hpp>
 #include <hyprutils/string/String.hpp>
-#include "globals.hpp"
 
 using namespace Desktop::Rule;
 
 namespace {
-    std::optional<int64_t> parseBool(std::string_view raw) {
+    std::optional<bool> parseBool(std::string_view raw) {
         if (raw == "true" || raw == "1")
-            return 1;
+            return true;
         if (raw == "false" || raw == "0")
-            return 0;
+            return false;
         return std::nullopt;
     }
 
     std::optional<int64_t> parseColor(std::string_view raw) {
         // Hyprland 0.57.2 converts comma-form alpha to an integer without checking its range.
         if (raw.starts_with("rgba(") && raw.ends_with(')') && raw.contains(',')) {
-            const auto start = raw.rfind(',') + 1;
-            const auto alpha = Hyprutils::String::strToNumber<float>(Hyprutils::String::trim(raw.substr(start, raw.size() - start - 1)));
+            auto channel = raw.substr(raw.rfind(',') + 1);
+            channel.remove_suffix(1);
+            const auto alpha = Hyprutils::String::strToNumber<float>(Hyprutils::String::trim(channel));
             if (!alpha || !std::isfinite(*alpha) || *alpha < 0 || *alpha > 1)
                 return std::nullopt;
         }
@@ -45,26 +44,55 @@ namespace {
         return std::nullopt;
     }
 
-    std::optional<int64_t> parsePixels(std::string_view raw) {
-        if (const auto pixels = Hyprutils::String::strToNumber<int16_t>(raw))
-            return *pixels;
-        return std::nullopt;
+    constexpr auto parsePixels = Hyprutils::String::strToNumber<int16_t>;
+
+    template <auto field, auto parse>
+    bool applyValue(SDotSettings& settings, const SDotSettings& defaults, std::string_view raw) {
+        const auto value = parse(raw);
+        settings.*field  = value ? *value : defaults.*field;
+        return value.has_value();
     }
 
     struct SEffect {
-        const char*                                                 name;
-        std::variant<bool SDotSettings::*, int64_t SDotSettings::*> field;
-        std::optional<int64_t> (*parse)(std::string_view);
-        CWindowRuleEffectContainer::storageType id = 0;
+        const char* name;
+        bool (*apply)(SDotSettings&, const SDotSettings&, std::string_view);
+        SWindowRuleEffect::storageType id = 0;
     };
 
     SEffect effects[] = {
-        {"hypractive:enabled", &SDotSettings::enabled, parseBool},        {"hypractive:dot_size", &SDotSettings::size, parsePixels},
-        {"hypractive:dot_offset_x", &SDotSettings::offsetX, parsePixels}, {"hypractive:dot_offset_y", &SDotSettings::offsetY, parsePixels},
-        {"hypractive:dot_color", &SDotSettings::color, parseColor},       {"hypractive:dot_rounding", &SDotSettings::rounding, parsePixels},
-        {"hypractive:decorate_under", &SDotSettings::under, parseBool},
+        {.name = "hypractive:enabled", .apply = applyValue<&SDotSettings::enabled, parseBool>},
+        {.name = "hypractive:dot_size", .apply = applyValue<&SDotSettings::size, parsePixels>},
+        {.name = "hypractive:dot_offset_x", .apply = applyValue<&SDotSettings::offsetX, parsePixels>},
+        {.name = "hypractive:dot_offset_y", .apply = applyValue<&SDotSettings::offsetY, parsePixels>},
+        {.name = "hypractive:dot_color", .apply = applyValue<&SDotSettings::color, parseColor>},
+        {.name = "hypractive:dot_rounding", .apply = applyValue<&SDotSettings::rounding, parsePixels>},
+        {.name = "hypractive:decorate_under", .apply = applyValue<&SDotSettings::under, parseBool>},
     };
-    std::unordered_set<std::string> warnings;
+
+    void warnInvalidValue(std::string_view rule, const char* option, std::string_view raw) {
+        static std::unordered_set<std::string> warnings;
+        static auto                            reload = Event::bus()->m_events.config.preReload.listen([] { warnings.clear(); });
+        const auto message = std::format("[hypractive] Rule '{}': invalid {} value '{}'; using global setting", rule.empty() ? "<anonymous>" : rule, option, raw);
+        if (warnings.insert(message).second)
+            LOG(Log::WARN, "{}", message);
+    }
+
+    void applyRule(CWindowRule& rule, const PHLWINDOW& window, SDotSettings& settings, const SDotSettings& defaults) {
+        bool matched = false;
+        for (const auto& item : rule.effects()) {
+            if (item.key <= WINDOW_RULE_EFFECT_LAST_STATIC)
+                continue;
+            const auto effect = std::ranges::find(effects, item.key, &SEffect::id);
+            if (effect == std::end(effects))
+                continue;
+            if (!matched && !rule.matches(window))
+                return;
+            matched = true;
+
+            if (!effect->apply(settings, defaults, item.raw))
+                warnInvalidValue(rule.name(), effect->name, item.raw);
+        }
+    }
 }
 
 void unregisterEffects() {
@@ -85,42 +113,17 @@ void registerEffects() {
             throw std::runtime_error(std::string{"[hypractive] Failed to register "} + effect.name);
         }
     }
-    static auto reload = Event::bus()->m_events.config.preReload.listen([] { warnings.clear(); });
 }
 
 SDotSettings settingsFor(const PHLWINDOW& window) {
-    const SDotSettings defaults{vars.enabled->value(),  vars.dotSize->value(),     vars.dotOffsetX->value(),   vars.dotOffsetY->value(),
-                                vars.dotColor->value(), vars.dotRounding->value(), vars.decorateUnder->value()};
+    const SDotSettings defaults;
     auto               settings = defaults;
 
     // 0.57.2 clears custom properties on partial updates without reapplying earlier
     // matches. Use the compositor's matchers in registration order on rule changes.
     for (const auto& entry : ruleEngine()->rules()) {
-        if (entry->type() != RULE_TYPE_WINDOW || entry->isExecRule())
-            continue;
-
-        auto& rule    = static_cast<CWindowRule&>(*entry);
-        bool  matched = false;
-        for (const auto& item : rule.effects()) {
-            if (item.key <= WINDOW_RULE_EFFECT_LAST_STATIC)
-                continue;
-            const auto effect = std::ranges::find(effects, item.key, &SEffect::id);
-            if (effect == std::end(effects))
-                continue;
-            if (!matched && !rule.matches(window))
-                break;
-            matched = true;
-
-            const auto value = effect->parse(item.raw);
-            if (!value) {
-                const std::string_view name    = rule.name().empty() ? "<anonymous>" : std::string_view{rule.name()};
-                const auto             message = std::format("[hypractive] Rule '{}': invalid {} value '{}'; using global setting", name, effect->name, item.raw);
-                if (warnings.insert(message).second)
-                    LOG(Log::WARN, "{}", message);
-            }
-
-            std::visit([&](auto field) { settings.*field = value.value_or(defaults.*field); }, effect->field);
-        }
+        if (entry->type() == RULE_TYPE_WINDOW && !entry->isExecRule())
+            applyRule(static_cast<CWindowRule&>(*entry), window, settings, defaults);
     }
     return settings;
 }
