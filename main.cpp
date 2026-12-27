@@ -75,5 +75,5 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
-    g_pHyprRenderer->context().m_pass.removeAllOfType("CDotPassElement");
+    g_pHyprRenderer->context().m_pass.removeAllOfType(CHyprdot::PASS_NAME);
 }
