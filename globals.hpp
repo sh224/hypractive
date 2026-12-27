@@ -7,11 +7,11 @@
 
 struct SVars {
     SP<Config::Values::CBoolValue>  enabled;
-    SP<Config::Values::CIntValue>   dotSize;
-    SP<Config::Values::CIntValue>   dotOffsetX;
-    SP<Config::Values::CIntValue>   dotOffsetY;
-    SP<Config::Values::CColorValue> dotColor;
-    SP<Config::Values::CIntValue>   dotRounding;
+    SP<Config::Values::CIntValue>   size;
+    SP<Config::Values::CIntValue>   offsetX;
+    SP<Config::Values::CIntValue>   offsetY;
+    SP<Config::Values::CColorValue> color;
+    SP<Config::Values::CIntValue>   rounding;
     SP<Config::Values::CBoolValue>  decorateUnder;
 };
 

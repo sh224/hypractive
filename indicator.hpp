@@ -3,12 +3,12 @@
 #include <hyprland/src/render/decorations/IHyprWindowDecoration.hpp>
 #include "rules.hpp"
 
-class CHyprdot : public IHyprWindowDecoration {
+class CIndicator : public IHyprWindowDecoration {
   public:
-    static constexpr auto PASS_NAME = "CDotPassElement";
+    static constexpr auto PASS_NAME = "CIndicatorPassElement";
 
-    explicit CHyprdot(const PHLWINDOW& window);
-    ~CHyprdot() override;
+    explicit CIndicator(const PHLWINDOW& window);
+    ~CIndicator() override;
 
     void                       updateRules(const PHLWINDOW& window);
     SDecorationPositioningInfo getPositioningInfo() override;
@@ -25,16 +25,16 @@ class CHyprdot : public IHyprWindowDecoration {
         return DECORATION_NON_SOLID;
     }
     std::string getDisplayName() override {
-        return "Hyprdot";
+        return "Hypractive";
     }
 
   private:
-    bool         shouldDecorate(const PHLWINDOW& window) const;
-    bool         shouldDraw(const PHLWINDOW& window) const;
-    CBox         dotBox(const PHLWINDOW& window) const;
-    CBox         presentedDotBox(const PHLWINDOW& window, const Render::SWindowRenderPresentation& presentation) const;
+    bool               shouldDecorate(const PHLWINDOW& window) const;
+    bool               shouldDraw(const PHLWINDOW& window) const;
+    CBox               indicatorBox(const PHLWINDOW& window) const;
+    CBox               presentedIndicatorBox(const PHLWINDOW& window, const Render::SWindowRenderPresentation& presentation) const;
 
-    SDotSettings m_settings;
-    CBox         m_lastLogicalBox;
-    SBoxExtents  m_extents{};
+    SIndicatorSettings m_settings;
+    CBox               m_lastLogicalBox;
+    SBoxExtents        m_extents{};
 };

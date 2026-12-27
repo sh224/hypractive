@@ -5,18 +5,18 @@
 #include "globals.hpp"
 
 // Snapshot the current global settings before applying window rules.
-struct SDotSettings {
+struct SIndicatorSettings {
     bool    enabled  = vars.enabled->value();
-    int64_t size     = vars.dotSize->value();
-    int64_t offsetX  = vars.dotOffsetX->value();
-    int64_t offsetY  = vars.dotOffsetY->value();
-    int64_t color    = vars.dotColor->value();
-    int64_t rounding = vars.dotRounding->value();
+    int64_t size     = vars.size->value();
+    int64_t offsetX  = vars.offsetX->value();
+    int64_t offsetY  = vars.offsetY->value();
+    int64_t color    = vars.color->value();
+    int64_t rounding = vars.rounding->value();
     bool    under    = vars.decorateUnder->value();
 
-    bool    operator==(const SDotSettings&) const = default;
+    bool    operator==(const SIndicatorSettings&) const = default;
 };
 
-void         registerEffects();
-void         unregisterEffects();
-SDotSettings settingsFor(const PHLWINDOW& window);
+void               registerEffects();
+void               unregisterEffects();
+SIndicatorSettings settingsFor(const PHLWINDOW& window);

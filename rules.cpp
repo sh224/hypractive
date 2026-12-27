@@ -47,7 +47,7 @@ namespace {
     constexpr auto parsePixels = Hyprutils::String::strToNumber<int16_t>;
 
     template <auto field, auto parse>
-    bool applyValue(SDotSettings& settings, const SDotSettings& defaults, std::string_view raw) {
+    bool applyValue(SIndicatorSettings& settings, const SIndicatorSettings& defaults, std::string_view raw) {
         const auto value = parse(raw);
         settings.*field  = value ? *value : defaults.*field;
         return value.has_value();
@@ -55,18 +55,18 @@ namespace {
 
     struct SEffect {
         const char* name;
-        bool (*apply)(SDotSettings&, const SDotSettings&, std::string_view);
+        bool (*apply)(SIndicatorSettings&, const SIndicatorSettings&, std::string_view);
         SWindowRuleEffect::storageType id = 0;
     };
 
     SEffect effects[] = {
-        {.name = "hypractive:enabled", .apply = applyValue<&SDotSettings::enabled, parseBool>},
-        {.name = "hypractive:dot_size", .apply = applyValue<&SDotSettings::size, parsePixels>},
-        {.name = "hypractive:dot_offset_x", .apply = applyValue<&SDotSettings::offsetX, parsePixels>},
-        {.name = "hypractive:dot_offset_y", .apply = applyValue<&SDotSettings::offsetY, parsePixels>},
-        {.name = "hypractive:dot_color", .apply = applyValue<&SDotSettings::color, parseColor>},
-        {.name = "hypractive:dot_rounding", .apply = applyValue<&SDotSettings::rounding, parsePixels>},
-        {.name = "hypractive:decorate_under", .apply = applyValue<&SDotSettings::under, parseBool>},
+        {.name = "hypractive:enabled", .apply = applyValue<&SIndicatorSettings::enabled, parseBool>},
+        {.name = "hypractive:size", .apply = applyValue<&SIndicatorSettings::size, parsePixels>},
+        {.name = "hypractive:offset_x", .apply = applyValue<&SIndicatorSettings::offsetX, parsePixels>},
+        {.name = "hypractive:offset_y", .apply = applyValue<&SIndicatorSettings::offsetY, parsePixels>},
+        {.name = "hypractive:color", .apply = applyValue<&SIndicatorSettings::color, parseColor>},
+        {.name = "hypractive:rounding", .apply = applyValue<&SIndicatorSettings::rounding, parsePixels>},
+        {.name = "hypractive:decorate_under", .apply = applyValue<&SIndicatorSettings::under, parseBool>},
     };
 
     void warnInvalidValue(std::string_view rule, const char* option, std::string_view raw) {
@@ -77,7 +77,7 @@ namespace {
             LOG(Log::WARN, "{}", message);
     }
 
-    void applyRule(CWindowRule& rule, const PHLWINDOW& window, SDotSettings& settings, const SDotSettings& defaults) {
+    void applyRule(CWindowRule& rule, const PHLWINDOW& window, SIndicatorSettings& settings, const SIndicatorSettings& defaults) {
         bool matched = false;
         for (const auto& item : rule.effects()) {
             if (item.key <= WINDOW_RULE_EFFECT_LAST_STATIC)
@@ -115,9 +115,9 @@ void registerEffects() {
     }
 }
 
-SDotSettings settingsFor(const PHLWINDOW& window) {
-    const SDotSettings defaults;
-    auto               settings = defaults;
+SIndicatorSettings settingsFor(const PHLWINDOW& window) {
+    const SIndicatorSettings defaults;
+    auto                     settings = defaults;
 
     // 0.57.2 clears custom properties on partial updates without reapplying earlier
     // matches. Use the compositor's matchers in registration order on rule changes.

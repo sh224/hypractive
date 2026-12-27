@@ -10,7 +10,7 @@
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 
-#include "dotDeco.hpp"
+#include "indicator.hpp"
 #include "globals.hpp"
 #include "rules.hpp"
 
@@ -38,11 +38,11 @@ static void registerSettings(HANDLE handle) {
     };
 
     vars.enabled       = addBool("plugin:hypractive:enabled", "Whether to show active window indicator", true);
-    vars.dotSize       = addPixels("plugin:hypractive:dot_size", "Indicator size in logical pixels (minimum 1)", 10);
-    vars.dotOffsetX    = addPixels("plugin:hypractive:dot_offset_x", "Horizontal offset (positive moves right)", 0);
-    vars.dotOffsetY    = addPixels("plugin:hypractive:dot_offset_y", "Vertical offset (positive moves up)", 0);
-    vars.dotColor      = addColor("plugin:hypractive:dot_color", "Color of the indicator", 0xff0000aa);
-    vars.dotRounding   = addPixels("plugin:hypractive:dot_rounding", "Indicator corner radius (negative values inherit window rounding)", -1);
+    vars.size          = addPixels("plugin:hypractive:size", "Indicator size in logical pixels (minimum 1)", 10);
+    vars.offsetX       = addPixels("plugin:hypractive:offset_x", "Horizontal offset (positive moves right)", 0);
+    vars.offsetY       = addPixels("plugin:hypractive:offset_y", "Vertical offset (positive moves up)", 0);
+    vars.color         = addColor("plugin:hypractive:color", "Color of the indicator", 0xff0000aa);
+    vars.rounding      = addPixels("plugin:hypractive:rounding", "Indicator corner radius (negative values inherit window rounding)", -1);
     vars.decorateUnder = addBool("plugin:hypractive:decorate_under", "Whether to draw decoration under or over window", false);
 }
 
@@ -58,8 +58,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     const auto updateRules = [](const PHLWINDOW& window) {
         for (const auto& decoration : window->presentation().decorations()) {
-            if (auto* dot = dynamic_cast<CHyprdot*>(decoration.get())) {
-                dot->updateRules(window);
+            if (auto* indicator = dynamic_cast<CIndicator*>(decoration.get())) {
+                indicator->updateRules(window);
                 return true;
             }
         }
@@ -68,7 +68,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     const auto decorate = [handle, updateRules](const PHLWINDOW& window) {
         // A remapped window can emit window.open again with its decorations intact.
         if (!updateRules(window))
-            HyprlandAPI::addWindowDecoration(handle, window, makeShared<CHyprdot>(window));
+            HyprlandAPI::addWindowDecoration(handle, window, makeShared<CIndicator>(window));
     };
     static auto listener = Event::bus()->m_events.window.open.listen(decorate);
     static auto rules    = Event::bus()->m_events.window.updateRules.listen(updateRules);
@@ -80,10 +80,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             decorate(window);
     }
 
-    return {"hypractive", "A plugin to add a minimally intrusive active window indicator.", "sh", "2.0"};
+    return {"hypractive", "A plugin to add a minimally intrusive active window indicator.", "sh", "3.0"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
     unregisterEffects();
-    g_pHyprRenderer->context().m_pass.removeAllOfType(CHyprdot::PASS_NAME);
+    g_pHyprRenderer->context().m_pass.removeAllOfType(CIndicator::PASS_NAME);
 }

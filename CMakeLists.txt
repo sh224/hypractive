@@ -2,12 +2,12 @@ cmake_minimum_required(VERSION 3.27)
 
 project(hypractive
     DESCRIPTION "hypractive plugin for Hyprland"
-    VERSION 0.1
+    VERSION 3.0
 )
 
 set(CMAKE_CXX_STANDARD 23)
 
-add_library(hypractive SHARED main.cpp dotDeco.cpp rules.cpp)
+add_library(hypractive SHARED main.cpp indicator.cpp rules.cpp)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(hypractive PRIVATE -fno-gnu-unique)
 endif()

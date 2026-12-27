@@ -1,4 +1,4 @@
-#include "dotDeco.hpp"
+#include "indicator.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -11,17 +11,17 @@
 #include <hyprland/src/render/pass/RectPassElement.hpp>
 
 // Tag native rectangles so unloading removes only this plugin's queued elements.
-class CDotPassElement final : public CRectPassElement {
+class CIndicatorPassElement final : public CRectPassElement {
   public:
     using CRectPassElement::CRectPassElement;
     const char* passName() override {
-        return CHyprdot::PASS_NAME;
+        return CIndicator::PASS_NAME;
     }
 };
 
-CHyprdot::CHyprdot(const PHLWINDOW& window) : IHyprWindowDecoration(window), m_settings(settingsFor(window)) {}
+CIndicator::CIndicator(const PHLWINDOW& window) : IHyprWindowDecoration(window), m_settings(settingsFor(window)) {}
 
-void CHyprdot::updateRules(const PHLWINDOW& window) {
+void CIndicator::updateRules(const PHLWINDOW& window) {
     const auto settings = settingsFor(window);
     if (settings == m_settings)
         return;
@@ -30,15 +30,15 @@ void CHyprdot::updateRules(const PHLWINDOW& window) {
     updateWindow(window);
 }
 
-bool CHyprdot::shouldDecorate(const PHLWINDOW& window) const {
+bool CIndicator::shouldDecorate(const PHLWINDOW& window) const {
     return validMapped(window) && m_settings.enabled && window->m_ruleApplicator->decorate().valueOrDefault();
 }
 
-bool CHyprdot::shouldDraw(const PHLWINDOW& window) const {
+bool CIndicator::shouldDraw(const PHLWINDOW& window) const {
     return window && window == Desktop::focusState()->window() && shouldDecorate(window);
 }
 
-CBox CHyprdot::dotBox(const PHLWINDOW& window) const {
+CBox CIndicator::indicatorBox(const PHLWINDOW& window) const {
     const auto border = window->presentation().decoration(DECORATION_BORDER);
     const auto frame  = border ? g_pDecorationPositioner->getWindowDecorationBox(border.get()) : CBox{};
     // Hyprland drops the frame geometry before taking a closing window's snapshot.
@@ -49,15 +49,15 @@ CBox CHyprdot::dotBox(const PHLWINDOW& window) const {
     return {frame.x + frame.w - size * 0.5 + m_settings.offsetX, frame.y - size * 0.5 - m_settings.offsetY, size, size};
 }
 
-CBox CHyprdot::presentedDotBox(const PHLWINDOW& window, const Render::SWindowRenderPresentation& presentation) const {
-    return dotBox(window).translate(presentation.workspaceOffset + presentation.floatingOffset);
+CBox CIndicator::presentedIndicatorBox(const PHLWINDOW& window, const Render::SWindowRenderPresentation& presentation) const {
+    return indicatorBox(window).translate(presentation.workspaceOffset + presentation.floatingOffset);
 }
 
-CHyprdot::~CHyprdot() {
+CIndicator::~CIndicator() {
     damageEntire();
 }
 
-SDecorationPositioningInfo CHyprdot::getPositioningInfo() {
+SDecorationPositioningInfo CIndicator::getPositioningInfo() {
     return {
         .policy         = DECORATION_POSITION_ABSOLUTE,
         .edges          = DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP,
@@ -65,16 +65,16 @@ SDecorationPositioningInfo CHyprdot::getPositioningInfo() {
     };
 }
 
-eDecorationLayer CHyprdot::getDecorationLayer() {
+eDecorationLayer CIndicator::getDecorationLayer() {
     return m_settings.under ? DECORATION_LAYER_UNDER : DECORATION_LAYER_OVER;
 }
 
-void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float& alpha, const Render::SWindowRenderPresentation& presentation) {
+void CIndicator::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float& alpha, const Render::SWindowRenderPresentation& presentation) {
     const auto window = owningWindow();
     if (alpha <= 0.F || !shouldDraw(window))
         return;
 
-    const auto                  logicalBox = presentedDotBox(window, presentation);
+    const auto                  logicalBox = presentedIndicatorBox(window, presentation);
     const double                scale      = monitor->scale();
     CRectPassElement::SRectData data{};
     data.box = logicalBox.copy().translate(-monitor->position()).scale(scale).round();
@@ -89,7 +89,7 @@ void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float
     data.color = CHyprColor{static_cast<uint64_t>(m_settings.color)};
     data.color.a *= alpha;
 
-    // On one- and two-pixel dots the rounding shader can fade out every pixel.
+    // On one- and two-pixel indicators the rounding shader can fade out every pixel.
     if (diameter > 2) {
         const auto configured = m_settings.rounding;
         const auto radius     = configured < 0 ? window->presentation().rounding() : configured;
@@ -97,14 +97,14 @@ void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float
         data.roundingPower    = window->presentation().roundingPower();
     }
 
-    g_pHyprRenderer->addPassElement(ctx, makeUnique<CDotPassElement>(data));
+    g_pHyprRenderer->addPassElement(ctx, makeUnique<CIndicatorPassElement>(data));
 }
 
-void CHyprdot::updateWindow(PHLWINDOW window) {
+void CIndicator::updateWindow(PHLWINDOW window) {
     damageEntire();
 
     // The border has its new geometry only after Hyprland has positioned the decorations.
-    auto        box = shouldDecorate(window) ? dotBox(window) : CBox{};
+    auto        box = shouldDecorate(window) ? indicatorBox(window) : CBox{};
     SBoxExtents extents{};
     if (!box.empty())
         extents.addExtents(box.extentsFrom(window->getWindowMainSurfaceBox()));
@@ -114,11 +114,11 @@ void CHyprdot::updateWindow(PHLWINDOW window) {
     }
 }
 
-void CHyprdot::damageEntire() {
+void CIndicator::damageEntire() {
     const auto window = owningWindow();
     CBox       current;
     if (shouldDraw(window))
-        current = presentedDotBox(window, window->presentation().renderPresentation());
+        current = presentedIndicatorBox(window, window->presentation().renderPresentation());
 
     if (!m_lastLogicalBox.empty() && m_lastLogicalBox != current) {
         g_pHyprRenderer->damageBox(m_lastLogicalBox.copy().expand(2));

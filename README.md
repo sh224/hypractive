@@ -25,12 +25,12 @@ if hl.get_config("plugin.hypractive.enabled") ~= nil then
         plugin = {
             hypractive = {
                 enabled = true,
-                dot_size = 10,
-                dot_color = "#0000aaff", -- RGBA; follows window opacity
-                dot_offset_x = 0,        -- positive: right
-                dot_offset_y = 0,        -- positive: up
-                dot_rounding = -1,       -- negative: window rounding; 0: square
-                decorate_under = false,  -- true: behind the window
+                size = 10,
+                color = "#0000aaff",    -- RGBA; follows window opacity
+                offset_x = 0,           -- positive: right
+                offset_y = 0,           -- positive: up
+                rounding = -1,          -- negative: window rounding; 0: square
+                decorate_under = false, -- true: behind the window
             },
         },
     })
@@ -59,11 +59,11 @@ hl.config({
     general = { border_size = 16 },
     decoration = { rounding = 8, rounding_power = 2 },
     plugin = { hypractive = {
-        dot_size = 18,
-        dot_color = "#f7ca88ff",
-        dot_offset_x = -6,
-        dot_offset_y = -6,
-        dot_rounding = 9,
+        size = 18,
+        color = "#f7ca88ff",
+        offset_x = -6,
+        offset_y = -6,
+        rounding = 9,
         decorate_under = false,
     } },
 })
@@ -79,11 +79,11 @@ hl.config({
     general = { border_size = 16 },
     decoration = { rounding = 0, rounding_power = 2 },
     plugin = { hypractive = {
-        dot_size = 10,
-        dot_color = "#f7ca88ff",
-        dot_offset_x = -8,
-        dot_offset_y = -8,
-        dot_rounding = 3,
+        size = 10,
+        color = "#f7ca88ff",
+        offset_x = -8,
+        offset_y = -8,
+        rounding = 3,
         decorate_under = false,
     } },
 })
@@ -99,11 +99,11 @@ hl.config({
     general = { border_size = 16 },
     decoration = { rounding = 0 },
     plugin = { hypractive = {
-        dot_size = 18,
-        dot_color = "#f7ca88ff",
-        dot_offset_x = -6,
-        dot_offset_y = -6,
-        dot_rounding = 0,
+        size = 18,
+        color = "#f7ca88ff",
+        offset_x = -6,
+        offset_y = -6,
+        rounding = 0,
         decorate_under = true,
     } },
 })
@@ -119,11 +119,11 @@ hl.config({
     general = { border_size = 16 },
     decoration = { rounding = 8, rounding_power = 2 },
     plugin = { hypractive = {
-        dot_size = 24,
-        dot_color = "#f7ca88ff",
-        dot_offset_x = -12,
-        dot_offset_y = -12,
-        dot_rounding = 0,
+        size = 24,
+        color = "#f7ca88ff",
+        offset_x = -12,
+        offset_y = -12,
+        rounding = 0,
         decorate_under = true,
     } },
 })
@@ -146,8 +146,8 @@ if hl.get_config("plugin.hypractive.enabled") ~= nil then
 
     hl.window_rule({
         match = { workspace = "3" },
-        ["hypractive:dot_size"] = 14,
-        ["hypractive:dot_color"] = "#ff8800ff",
+        ["hypractive:size"] = 14,
+        ["hypractive:color"] = "#ff8800ff",
     })
 end
 ```
@@ -156,11 +156,14 @@ The last matching rule wins per option and can override global settings, includi
 `enabled = false`. Hyprland's `decorate = false` always hides the indicator.
 
 <details>
-<summary>Upgrading from Hypractive 1.0 to 2.0</summary>
+<summary>Upgrading to Hypractive 3.0</summary>
 
-Remove `decorate_grouped` and `decorate_floating`. Window rules replace both options.
+Remove the `dot_` prefix from global settings and window rules. For example,
+`dot_size` becomes `size` and `hypractive:dot_color` becomes `hypractive:color`.
+`enabled` and `decorate_under` are unchanged.
 
-To hide the indicator on grouped windows, use the first rule above. For floating
-windows, change the match to `{ float = true }`.
+If upgrading from 1.0, also remove `decorate_grouped` and `decorate_floating`.
+Use the first rule above to hide the indicator on grouped windows, or change
+the match to `{ float = true }` for floating windows.
 
 </details>

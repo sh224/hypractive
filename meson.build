@@ -1,5 +1,5 @@
 project('hypractive', 'cpp',
-  version: '0.1',
+  version: '3.0',
   default_options: ['buildtype=release', 'cpp_std=c++23'],
 )
 
@@ -7,7 +7,7 @@ if meson.get_compiler('cpp').get_id() == 'gcc'
   add_project_arguments('-fno-gnu-unique', language: 'cpp')
 endif
 
-shared_module(meson.project_name(), 'main.cpp', 'dotDeco.cpp', 'rules.cpp',
+shared_module(meson.project_name(), 'main.cpp', 'indicator.cpp', 'rules.cpp',
   dependencies: [
     dependency('hyprland'),
     dependency('pixman-1'),
