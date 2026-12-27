@@ -36,6 +36,10 @@ static bool shouldDecorate(const PHLWINDOW& window) {
     return true;
 }
 
+static bool shouldDraw(const PHLWINDOW& window) {
+    return window && window == Desktop::focusState()->window() && shouldDecorate(window);
+}
+
 static CBox dotBox(const PHLWINDOW& window) {
     const auto border = window->presentation().decoration(DECORATION_BORDER);
     const auto frame  = border ? g_pDecorationPositioner->getWindowDecorationBox(border.get()) : CBox{};
@@ -69,7 +73,7 @@ eDecorationLayer CHyprdot::getDecorationLayer() {
 
 void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float& alpha, const Render::SWindowRenderPresentation& presentation) {
     const auto window = owningWindow();
-    if (alpha <= 0.F || !shouldDecorate(window) || window != Desktop::focusState()->window())
+    if (alpha <= 0.F || !shouldDraw(window))
         return;
 
     const auto                  logicalBox = presentedDotBox(window, presentation);
@@ -81,8 +85,10 @@ void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float
     if (diameter < 1)
         return;
 
-    m_bLastRelativeBox = logicalBox.copy().translate(-monitor->position());
-    data.color         = CHyprColor{static_cast<uint64_t>(vars.dotColor->value())};
+    if (!presentation.workspaceScene && !ctx.readOnlyEffects())
+        m_lastLogicalBox = logicalBox;
+
+    data.color = CHyprColor{static_cast<uint64_t>(vars.dotColor->value())};
     data.color.a *= alpha;
 
     // On one- and two-pixel dots the rounding shader can fade out every pixel.
@@ -111,6 +117,15 @@ void CHyprdot::updateWindow(PHLWINDOW window) {
 }
 
 void CHyprdot::damageEntire() {
-    CBox dm = m_bLastRelativeBox.copy().expand(2);
-    g_pHyprRenderer->damageBox(dm);
+    const auto window = owningWindow();
+    CBox       current;
+    if (shouldDraw(window))
+        current = presentedDotBox(window, window->presentation().renderPresentation());
+
+    if (!m_lastLogicalBox.empty() && m_lastLogicalBox != current) {
+        g_pHyprRenderer->damageBox(m_lastLogicalBox.copy().expand(2));
+        m_lastLogicalBox = {};
+    }
+    if (!current.empty())
+        g_pHyprRenderer->damageBox(current.expand(2));
 }

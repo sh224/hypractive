@@ -27,6 +27,6 @@ class CHyprdot : public IHyprWindowDecoration {
     }
 
   private:
-    CBox        m_bLastRelativeBox;
+    CBox        m_lastLogicalBox;
     SBoxExtents m_extents{};
 };
