@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -31,19 +32,19 @@ static void registerSettings(HANDLE handle) {
     const auto addBool = [&](const char* name, const char* description, bool def) {
         return add(makeShared<CBoolValue>(name, description, def, SBoolValueOptions{.refresh = REFRESH}));
     };
-    const auto addInt = [&](const char* name, const char* description, Config::INTEGER def) {
-        return add(makeShared<CIntValue>(name, description, def, SIntValueOptions{.refresh = REFRESH}));
+    const auto addPixels = [&](const char* name, const char* description, Config::INTEGER def) {
+        return add(makeShared<CIntValue>(name, description, def, SIntValueOptions{.min = INT16_MIN, .max = INT16_MAX, .refresh = REFRESH}));
     };
     const auto addColor = [&](const char* name, const char* description, Config::INTEGER def) {
         return add(makeShared<CColorValue>(name, description, def, SColorValueOptions{.refresh = REFRESH}));
     };
 
     vars.enabled          = addBool("plugin:hypractive:enabled", "Whether to show active window indicator", true);
-    vars.dotSize          = addInt("plugin:hypractive:dot_size", "Indicator size in logical pixels (minimum 1)", 10);
-    vars.dotOffsetX       = addInt("plugin:hypractive:dot_offset_x", "Horizontal offset (positive moves right)", 0);
-    vars.dotOffsetY       = addInt("plugin:hypractive:dot_offset_y", "Vertical offset (positive moves up)", 0);
+    vars.dotSize          = addPixels("plugin:hypractive:dot_size", "Indicator size in logical pixels (minimum 1)", 10);
+    vars.dotOffsetX       = addPixels("plugin:hypractive:dot_offset_x", "Horizontal offset (positive moves right)", 0);
+    vars.dotOffsetY       = addPixels("plugin:hypractive:dot_offset_y", "Vertical offset (positive moves up)", 0);
     vars.dotColor         = addColor("plugin:hypractive:dot_color", "Color of the indicator", 0xff0000aa);
-    vars.dotRounding      = addInt("plugin:hypractive:dot_rounding", "Indicator corner radius (negative values inherit window rounding)", -1);
+    vars.dotRounding      = addPixels("plugin:hypractive:dot_rounding", "Indicator corner radius (negative values inherit window rounding)", -1);
     vars.decorateUnder    = addBool("plugin:hypractive:decorate_under", "Whether to draw decoration under or over window", false);
     vars.decorateFloating = addBool("plugin:hypractive:decorate_floating", "Whether to decorate floating windows", true);
     vars.decorateGrouped  = addBool("plugin:hypractive:decorate_grouped", "Whether to decorate grouped windows", true);
