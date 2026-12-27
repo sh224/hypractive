@@ -36,18 +36,31 @@ static bool shouldDecorate(const PHLWINDOW& window) {
     return true;
 }
 
+static CBox dotBox(const PHLWINDOW& window) {
+    const auto border = window->presentation().decoration(DECORATION_BORDER);
+    const auto frame  = border ? g_pDecorationPositioner->getWindowDecorationBox(border.get()) : CBox{};
+    // Hyprland drops the frame geometry before taking a closing window's snapshot.
+    if (frame.empty())
+        return {};
+
+    const double size = std::max<Config::INTEGER>(1, vars.dotSize->value());
+    return {frame.x + frame.w - size * 0.5 + vars.dotOffsetX->value(), frame.y - size * 0.5 - vars.dotOffsetY->value(), size, size};
+}
+
+static CBox presentedDotBox(const PHLWINDOW& window, const Render::SWindowRenderPresentation& presentation) {
+    return dotBox(window).translate(presentation.workspaceOffset + presentation.floatingOffset);
+}
+
 CHyprdot::~CHyprdot() {
     damageEntire();
 }
 
 SDecorationPositioningInfo CHyprdot::getPositioningInfo() {
-    SDecorationPositioningInfo info;
-    info.policy         = DECORATION_POSITION_STICKY;
-    info.edges          = DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP;
-    info.priority       = 9999;
-    info.desiredExtents = {{0, 0}, {0, 0}};
-
-    return info;
+    return {
+        .policy         = DECORATION_POSITION_ABSOLUTE,
+        .edges          = DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP,
+        .desiredExtents = m_extents,
+    };
 }
 
 eDecorationLayer CHyprdot::getDecorationLayer() {
@@ -59,12 +72,7 @@ void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float
     if (alpha <= 0.F || !shouldDecorate(window) || window != Desktop::focusState()->window())
         return;
 
-    CBox frame = m_bAssignedGeometry;
-    frame.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, window));
-    frame.translate(presentation.workspaceOffset + presentation.floatingOffset);
-
-    const double                size       = std::max<Config::INTEGER>(1, vars.dotSize->value());
-    const CBox                  logicalBox = {frame.x + frame.w - size * 0.5 + vars.dotOffsetX->value(), frame.y - size * 0.5 - vars.dotOffsetY->value(), size, size};
+    const auto                  logicalBox = presentedDotBox(window, presentation);
     const double                scale      = monitor->scale();
     CRectPassElement::SRectData data{};
     data.box = logicalBox.copy().translate(-monitor->position()).scale(scale).round();
@@ -88,8 +96,18 @@ void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float
     g_pHyprRenderer->addPassElement(ctx, makeUnique<CDotPassElement>(data));
 }
 
-void CHyprdot::updateWindow(PHLWINDOW pWindow) {
+void CHyprdot::updateWindow(PHLWINDOW window) {
     damageEntire();
+
+    // The border has its new geometry only after Hyprland has positioned the decorations.
+    auto        box = shouldDecorate(window) ? dotBox(window) : CBox{};
+    SBoxExtents extents{};
+    if (!box.empty())
+        extents.addExtents(box.extentsFrom(window->getWindowMainSurfaceBox()));
+    if (extents != m_extents) {
+        m_extents = extents;
+        g_pDecorationPositioner->repositionDeco(this);
+    }
 }
 
 void CHyprdot::damageEntire() {
