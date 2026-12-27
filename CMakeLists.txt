@@ -7,9 +7,7 @@ project(hypractive
 
 set(CMAKE_CXX_STANDARD 23)
 
-file(GLOB_RECURSE SRC "*.cpp")
-
-add_library(hypractive SHARED ${SRC})
+add_library(hypractive SHARED main.cpp dotDeco.cpp DotPassElement.cpp)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(hypractive PRIVATE -fno-gnu-unique)
 endif()
