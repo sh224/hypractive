@@ -2,7 +2,7 @@
 
 Hypractive is a Hyprland plugin that highlights the top-right corner of the focused window.
 
-![Two terminals with identical borders. Only the focused terminal on the right has an amber dot.](images/overview.png)
+![Hypractive marks the focused window with a customizable indicator, shown here as an amber dot on the left window.](images/overview.png)
 
 ## Install
 
