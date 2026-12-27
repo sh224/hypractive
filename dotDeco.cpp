@@ -5,12 +5,10 @@
 
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
-#include <hyprland/src/desktop/view/window/WindowGroupMembership.hpp>
 #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/WindowRenderPresentation.hpp>
 #include <hyprland/src/render/pass/RectPassElement.hpp>
-#include "globals.hpp"
 
 // Tag native rectangles so unloading removes only this plugin's queued elements.
 class CDotPassElement final : public CRectPassElement {
@@ -21,37 +19,37 @@ class CDotPassElement final : public CRectPassElement {
     }
 };
 
-static bool shouldDecorate(const PHLWINDOW& window) {
-    if (!validMapped(window) || !vars.enabled->value())
-        return false;
+CHyprdot::CHyprdot(const PHLWINDOW& window) : IHyprWindowDecoration(window), m_settings(settingsFor(window)) {}
 
-    if (!window->m_ruleApplicator->decorate().valueOrDefault())
-        return false;
+void CHyprdot::updateRules(const PHLWINDOW& window) {
+    const auto settings = settingsFor(window);
+    if (settings == m_settings)
+        return;
 
-    if (!vars.decorateFloating->value() && window->isFloating())
-        return false;
-    if (!vars.decorateGrouped->value() && window->grouping().group())
-        return false;
-
-    return true;
+    m_settings = settings;
+    updateWindow(window);
 }
 
-static bool shouldDraw(const PHLWINDOW& window) {
+bool CHyprdot::shouldDecorate(const PHLWINDOW& window) const {
+    return validMapped(window) && m_settings.enabled && window->m_ruleApplicator->decorate().valueOrDefault();
+}
+
+bool CHyprdot::shouldDraw(const PHLWINDOW& window) const {
     return window && window == Desktop::focusState()->window() && shouldDecorate(window);
 }
 
-static CBox dotBox(const PHLWINDOW& window) {
+CBox CHyprdot::dotBox(const PHLWINDOW& window) const {
     const auto border = window->presentation().decoration(DECORATION_BORDER);
     const auto frame  = border ? g_pDecorationPositioner->getWindowDecorationBox(border.get()) : CBox{};
     // Hyprland drops the frame geometry before taking a closing window's snapshot.
     if (frame.empty())
         return {};
 
-    const double size = std::max<Config::INTEGER>(1, vars.dotSize->value());
-    return {frame.x + frame.w - size * 0.5 + vars.dotOffsetX->value(), frame.y - size * 0.5 - vars.dotOffsetY->value(), size, size};
+    const double size = std::max<int64_t>(1, m_settings.size);
+    return {frame.x + frame.w - size * 0.5 + m_settings.offsetX, frame.y - size * 0.5 - m_settings.offsetY, size, size};
 }
 
-static CBox presentedDotBox(const PHLWINDOW& window, const Render::SWindowRenderPresentation& presentation) {
+CBox CHyprdot::presentedDotBox(const PHLWINDOW& window, const Render::SWindowRenderPresentation& presentation) const {
     return dotBox(window).translate(presentation.workspaceOffset + presentation.floatingOffset);
 }
 
@@ -68,7 +66,7 @@ SDecorationPositioningInfo CHyprdot::getPositioningInfo() {
 }
 
 eDecorationLayer CHyprdot::getDecorationLayer() {
-    return vars.decorateUnder->value() ? DECORATION_LAYER_UNDER : DECORATION_LAYER_OVER;
+    return m_settings.under ? DECORATION_LAYER_UNDER : DECORATION_LAYER_OVER;
 }
 
 void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float& alpha, const Render::SWindowRenderPresentation& presentation) {
@@ -88,12 +86,12 @@ void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float
     if (!presentation.workspaceScene && !ctx.readOnlyEffects())
         m_lastLogicalBox = logicalBox;
 
-    data.color = CHyprColor{static_cast<uint64_t>(vars.dotColor->value())};
+    data.color = CHyprColor{static_cast<uint64_t>(m_settings.color)};
     data.color.a *= alpha;
 
     // On one- and two-pixel dots the rounding shader can fade out every pixel.
     if (diameter > 2) {
-        const auto configured = vars.dotRounding->value();
+        const auto configured = m_settings.rounding;
         const auto radius     = configured < 0 ? window->presentation().rounding() : configured;
         data.round            = std::round(std::min(radius * scale, diameter * 0.5));
         data.roundingPower    = window->presentation().roundingPower();

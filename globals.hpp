@@ -13,8 +13,6 @@ struct SVars {
     SP<Config::Values::CColorValue> dotColor;
     SP<Config::Values::CIntValue>   dotRounding;
     SP<Config::Values::CBoolValue>  decorateUnder;
-    SP<Config::Values::CBoolValue>  decorateFloating;
-    SP<Config::Values::CBoolValue>  decorateGrouped;
 };
 
 inline SVars vars = {};

@@ -7,7 +7,7 @@ project(hypractive
 
 set(CMAKE_CXX_STANDARD 23)
 
-add_library(hypractive SHARED main.cpp dotDeco.cpp)
+add_library(hypractive SHARED main.cpp dotDeco.cpp rules.cpp)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(hypractive PRIVATE -fno-gnu-unique)
 endif()

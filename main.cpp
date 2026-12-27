@@ -12,6 +12,7 @@
 
 #include "dotDeco.hpp"
 #include "globals.hpp"
+#include "rules.hpp"
 
 // Do NOT change this function.
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
@@ -36,15 +37,13 @@ static void registerSettings(HANDLE handle) {
         return add(makeShared<CColorValue>(name, description, def, SColorValueOptions{.refresh = REFRESH}));
     };
 
-    vars.enabled          = addBool("plugin:hypractive:enabled", "Whether to show active window indicator", true);
-    vars.dotSize          = addPixels("plugin:hypractive:dot_size", "Indicator size in logical pixels (minimum 1)", 10);
-    vars.dotOffsetX       = addPixels("plugin:hypractive:dot_offset_x", "Horizontal offset (positive moves right)", 0);
-    vars.dotOffsetY       = addPixels("plugin:hypractive:dot_offset_y", "Vertical offset (positive moves up)", 0);
-    vars.dotColor         = addColor("plugin:hypractive:dot_color", "Color of the indicator", 0xff0000aa);
-    vars.dotRounding      = addPixels("plugin:hypractive:dot_rounding", "Indicator corner radius (negative values inherit window rounding)", -1);
-    vars.decorateUnder    = addBool("plugin:hypractive:decorate_under", "Whether to draw decoration under or over window", false);
-    vars.decorateFloating = addBool("plugin:hypractive:decorate_floating", "Whether to decorate floating windows", true);
-    vars.decorateGrouped  = addBool("plugin:hypractive:decorate_grouped", "Whether to decorate grouped windows", true);
+    vars.enabled       = addBool("plugin:hypractive:enabled", "Whether to show active window indicator", true);
+    vars.dotSize       = addPixels("plugin:hypractive:dot_size", "Indicator size in logical pixels (minimum 1)", 10);
+    vars.dotOffsetX    = addPixels("plugin:hypractive:dot_offset_x", "Horizontal offset (positive moves right)", 0);
+    vars.dotOffsetY    = addPixels("plugin:hypractive:dot_offset_y", "Vertical offset (positive moves up)", 0);
+    vars.dotColor      = addColor("plugin:hypractive:dot_color", "Color of the indicator", 0xff0000aa);
+    vars.dotRounding   = addPixels("plugin:hypractive:dot_rounding", "Indicator corner radius (negative values inherit window rounding)", -1);
+    vars.decorateUnder = addBool("plugin:hypractive:decorate_under", "Whether to draw decoration under or over window", false);
 }
 
 APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
@@ -55,25 +54,36 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     }
 
     registerSettings(handle);
+    registerEffects();
 
-    const auto decorate = [handle](const PHLWINDOW& window) {
-        // A remapped window can emit window.open again with its decorations intact.
+    const auto updateRules = [](const PHLWINDOW& window) {
         for (const auto& decoration : window->presentation().decorations()) {
-            if (dynamic_cast<CHyprdot*>(decoration.get()))
-                return;
+            if (auto* dot = dynamic_cast<CHyprdot*>(decoration.get())) {
+                dot->updateRules(window);
+                return true;
+            }
         }
-        HyprlandAPI::addWindowDecoration(handle, window, makeShared<CHyprdot>(window));
+        return false;
+    };
+    const auto decorate = [handle, updateRules](const PHLWINDOW& window) {
+        // A remapped window can emit window.open again with its decorations intact.
+        if (!updateRules(window))
+            HyprlandAPI::addWindowDecoration(handle, window, makeShared<CHyprdot>(window));
     };
     static auto listener = Event::bus()->m_events.window.open.listen(decorate);
+    static auto rules    = Event::bus()->m_events.window.updateRules.listen(updateRules);
+    // Cross-workspace swaps can move a window without a rule update.
+    static auto moved = Event::bus()->m_events.window.moveToWorkspace.listen([updateRules](PHLWINDOW window, PHLWORKSPACE) { updateRules(window); });
 
     for (const auto& window : Desktop::windowState()->windows()) {
         if (window->mapped())
             decorate(window);
     }
 
-    return {"hypractive", "A plugin to add a minimally intrusive active window indicator.", "sh", "1.0"};
+    return {"hypractive", "A plugin to add a minimally intrusive active window indicator.", "sh", "2.0"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
+    unregisterEffects();
     g_pHyprRenderer->context().m_pass.removeAllOfType(CHyprdot::PASS_NAME);
 }
