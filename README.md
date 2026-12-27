@@ -1,6 +1,6 @@
 # hypractive
 
-Hypractive marks the focused window with a dot at the top-right corner of its border.
+Hypractive is a Hyprland plugin that highlights the top-right corner of the focused window.
 
 ![Two terminals with identical borders. Only the focused terminal on the right has an amber dot.](images/overview.png)
 
@@ -37,14 +37,11 @@ if hl.get_config("plugin.hypractive.enabled") ~= nil then
 end
 ```
 
-At zero offset, the dot sits on the outer corner of the border. Negative X moves it left;
+At zero offset, the indicator is centered on the outer corner of the border. Negative X moves it left;
 negative Y moves it down. Size, offsets and rounding use logical pixels (−32768 to 32767);
 sizes below 1 become 1.
 
 ## Examples
-
-The overview uses **Classic dot**. All screenshots use Base16 Default Dark: a `#181818`
-desktop, `#282828` terminals and opaque 16 px borders set to `#383838`. Shadows and blur are off.
 
 | Classic dot | Embedded dot |
 | :---: | :---: |
@@ -52,11 +49,10 @@ desktop, `#282828` terminals and opaque 16 px borders set to `#383838`. Shadows 
 | **Corner bracket** | **Corner accent** |
 | ![Thin amber bracket outside a square corner](images/bracket.png) | ![Amber filling the space outside a rounded corner](images/accent.png) |
 
-Expand an example and use it in place of `hl.config(...)` above. Each example
-also sets Hyprland's border width and window rounding.
+### Configuration
 
 <details>
-<summary>Classic dot: overlap a rounded corner</summary>
+<summary>Classic dot</summary>
 
 ```lua
 hl.config({
@@ -76,7 +72,7 @@ hl.config({
 </details>
 
 <details>
-<summary>Embedded dot: center it in the border</summary>
+<summary>Embedded dot</summary>
 
 ```lua
 hl.config({
@@ -96,7 +92,7 @@ hl.config({
 </details>
 
 <details>
-<summary>Corner bracket: extend 3 px past the border</summary>
+<summary>Corner bracket</summary>
 
 ```lua
 hl.config({
@@ -116,7 +112,7 @@ hl.config({
 </details>
 
 <details>
-<summary>Corner accent: fill the curve from behind</summary>
+<summary>Corner accent</summary>
 
 ```lua
 hl.config({
@@ -138,7 +134,7 @@ hl.config({
 ## Window rules
 
 Use `hypractive:<option>` for any of the seven options in `hl.window_rule`.
-These optional rules hide the dot on grouped windows and change its size and color
+These optional rules hide the indicator on grouped windows and change its size and color
 on workspace 3.
 
 ```lua
@@ -156,9 +152,15 @@ if hl.get_config("plugin.hypractive.enabled") ~= nil then
 end
 ```
 
-The last matching rule wins per option, even over global `enabled = false`.
-Invalid values log a warning on match and fall back to the global setting.
-Hyprland's `decorate = false` always wins. Launch rules in `hl.exec_cmd` are unsupported.
+The last matching rule wins per option and can override global settings, including
+`enabled = false`. Hyprland's `decorate = false` always hides the indicator.
 
-**Upgrading:** Remove `decorate_grouped` and `decorate_floating`. To hide the dot,
-use the group rule above or change its match to `{ float = true }`.
+<details>
+<summary>Upgrading from Hypractive 1.0 to 2.0</summary>
+
+Remove `decorate_grouped` and `decorate_floating`. Window rules replace both options.
+
+To hide the indicator on grouped windows, use the first rule above. For floating
+windows, change the match to `{ float = true }`.
+
+</details>
