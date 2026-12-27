@@ -1,6 +1,7 @@
 #include "dotDeco.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
@@ -55,24 +56,35 @@ eDecorationLayer CHyprdot::getDecorationLayer() {
 
 void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float& alpha, const Render::SWindowRenderPresentation& presentation) {
     const auto window = owningWindow();
-    if (!shouldDecorate(window) || window != Desktop::focusState()->window())
+    if (alpha <= 0.F || !shouldDecorate(window) || window != Desktop::focusState()->window())
         return;
 
-    const auto workspace       = window->m_workspace;
-    const auto workspaceOffset = workspace && !(window->m_state & Desktop::View::WINDOW_STATE_PINNED) ? workspace->m_renderOffset->value() : Vector2D();
-    CBox       frame           = m_bAssignedGeometry;
+    CBox frame = m_bAssignedGeometry;
     frame.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, window));
-    frame.translate(window->presentation().floatingOffset() - monitor->m_position + workspaceOffset);
+    frame.translate(presentation.workspaceOffset + presentation.floatingOffset);
 
-    const double                size = std::max<Config::INTEGER>(1, vars.dotSize->value());
+    const double                size       = std::max<Config::INTEGER>(1, vars.dotSize->value());
+    const CBox                  logicalBox = {frame.x + frame.w - size * 0.5 + vars.dotOffsetX->value(), frame.y - size * 0.5 - vars.dotOffsetY->value(), size, size};
+    const double                scale      = monitor->scale();
     CRectPassElement::SRectData data{};
-    data.box           = {frame.x + frame.w - size * 0.5 + vars.dotOffsetX->value(), frame.y - size * 0.5 - vars.dotOffsetY->value(), size, size};
-    m_bLastRelativeBox = data.box;
+    data.box = logicalBox.copy().translate(-monitor->position()).scale(scale).round();
+    // Fractional scaling can round a tiny indicator to zero physical pixels.
+    const auto diameter = std::min(data.box.w, data.box.h);
+    if (diameter < 1)
+        return;
 
-    data.color            = CHyprColor{static_cast<uint64_t>(vars.dotColor->value())};
-    const auto configured = vars.dotRounding->value();
-    data.round            = configured < 0 ? window->presentation().rounding() : configured;
-    data.roundingPower    = window->presentation().roundingPower();
+    m_bLastRelativeBox = logicalBox.copy().translate(-monitor->position());
+    data.color         = CHyprColor{static_cast<uint64_t>(vars.dotColor->value())};
+    data.color.a *= alpha;
+
+    // On one- and two-pixel dots the rounding shader can fade out every pixel.
+    if (diameter > 2) {
+        const auto configured = vars.dotRounding->value();
+        const auto radius     = configured < 0 ? window->presentation().rounding() : configured;
+        data.round            = std::round(std::min(radius * scale, diameter * 0.5));
+        data.roundingPower    = window->presentation().roundingPower();
+    }
+
     g_pHyprRenderer->addPassElement(ctx, makeUnique<CDotPassElement>(data));
 }
 
