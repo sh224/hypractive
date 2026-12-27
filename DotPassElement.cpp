@@ -9,15 +9,15 @@ CDotPassElement::CDotPassElement(const CDotPassElement::SDotData& data_) : data(
     ;
 }
 
-std::vector<UP<IPassElement>> CDotPassElement::draw() {
-    data.deco->drawPass(g_pHyprRenderer->m_renderData.pMonitor.lock(), data.a);
+std::vector<UP<IPassElement>> CDotPassElement::draw(Render::CRenderContext& ctx) {
+    data.deco->drawPass(ctx, ctx.m_data.pMonitor.lock(), data.a);
     return {};
 }
 
-bool CDotPassElement::needsLiveBlur() {
+bool CDotPassElement::needsLiveBlur(Render::CRenderContext&) {
     return false;
 }
 
-bool CDotPassElement::needsPrecomputeBlur() {
+bool CDotPassElement::needsPrecomputeBlur(Render::CRenderContext&) {
     return false;
 }

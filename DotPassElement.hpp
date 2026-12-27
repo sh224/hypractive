@@ -13,9 +13,9 @@ class CDotPassElement : public IPassElement {
     CDotPassElement(const SDotData& data_);
     virtual ~CDotPassElement() = default;
 
-    virtual std::vector<UP<IPassElement>> draw() override;
-    virtual bool                          needsLiveBlur() override;
-    virtual bool                          needsPrecomputeBlur() override;
+    virtual std::vector<UP<IPassElement>> draw(Render::CRenderContext& ctx) override;
+    virtual bool                          needsLiveBlur(Render::CRenderContext&) override;
+    virtual bool                          needsPrecomputeBlur(Render::CRenderContext&) override;
 
     virtual const char*                   passName() override {
         return "CDotPassElement";

@@ -4,7 +4,9 @@
 
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
-#include <hyprland/src/desktop/view/Window.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/desktop/view/window/WindowGroupMembership.hpp>
+#include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprutils/memory/Casts.hpp>
 #include "DotPassElement.hpp"
@@ -51,7 +53,7 @@ std::string CHyprdot::getDisplayName() {
     return "Hyprdot";
 }
 
-void CHyprdot::draw(PHLMONITOR pMonitor, const float& a) {
+void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR pMonitor, const float& a, const Render::SWindowRenderPresentation& presentation) {
     const auto PENABLED = vars.enabled->value();
     if (!validMapped(m_pWindow) || !PENABLED)
         return;
@@ -63,28 +65,28 @@ void CHyprdot::draw(PHLMONITOR pMonitor, const float& a) {
 
     const auto PDFLOAT = vars.decorateFloating->value();
     const auto PDGROUP = vars.decorateGrouped->value();
-    if (!PDFLOAT && PWINDOW->m_isFloating)
+    if (!PDFLOAT && PWINDOW->isFloating())
         return;
-    if (PDGROUP && PWINDOW->m_group)
+    if (PDGROUP && PWINDOW->grouping().group())
         return;
 
     CDotPassElement::SDotData data;
     data.deco = this;
 
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CDotPassElement>(data));
+    ctx.m_pass.add(makeUnique<CDotPassElement>(data));
 }
 
-void CHyprdot::drawPass(PHLMONITOR pMonitor, const float& a) {
+void CHyprdot::drawPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, const float& a) {
     const auto PWINDOW = m_pWindow.lock();
     if (PWINDOW != Desktop::focusState()->window())
         return;
 
     const auto PWORKSPACE      = PWINDOW->m_workspace;
-    const auto WORKSPACEOFFSET = PWORKSPACE && !PWINDOW->m_pinned ? PWORKSPACE->m_renderOffset->value() : Vector2D();
+    const auto WORKSPACEOFFSET = PWORKSPACE && !(PWINDOW->m_state & Desktop::View::WINDOW_STATE_PINNED) ? PWORKSPACE->m_renderOffset->value() : Vector2D();
 
     CBox       fullBox = m_bAssignedGeometry;
     fullBox.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, m_pWindow.lock()));
-    fullBox.translate(PWINDOW->m_floatingOffset - pMonitor->m_position + WORKSPACEOFFSET);
+    fullBox.translate(PWINDOW->presentation().floatingOffset() - pMonitor->m_position + WORKSPACEOFFSET);
 
     const auto   PSIZE = vars.dotSize->value();
     const auto   POFFX = vars.dotOffsetX->value();
@@ -100,9 +102,9 @@ void CHyprdot::drawPass(PHLMONITOR pMonitor, const float& a) {
     const auto PCOLOR = CHyprColor{static_cast<uint64_t>(vars.dotColor->value())};
     const auto PROUND = vars.dotRounding->value();
 
-    int        rounding = (PROUND < 0) ? PWINDOW->rounding() : PROUND;
+    int        rounding = (PROUND < 0) ? PWINDOW->presentation().rounding() : PROUND;
 
-    g_pHyprOpenGL->renderRect(box, CHyprColor(PCOLOR), {.round = rounding, .roundingPower = PWINDOW->roundingPower()});
+    g_pHyprOpenGL->renderRect(ctx, box, CHyprColor(PCOLOR), {.round = rounding, .roundingPower = PWINDOW->presentation().roundingPower()});
 }
 
 eDecorationType CHyprdot::getDecorationType() {
