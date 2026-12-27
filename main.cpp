@@ -5,6 +5,7 @@
 
 #include <hyprland/src/desktop/state/WindowState.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/render/Renderer.hpp>
@@ -15,10 +16,6 @@
 // Do NOT change this function.
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
     return HYPRLAND_API_VERSION;
-}
-
-static void onNewWindow(PHLWINDOW window) {
-    HyprlandAPI::addWindowDecoration(PHANDLE, window, makeShared<CHyprdot>(window));
 }
 
 static void registerSettings(HANDLE handle) {
@@ -51,8 +48,6 @@ static void registerSettings(HANDLE handle) {
 }
 
 APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
-    PHANDLE = handle;
-
     if (std::string_view{__hyprland_api_get_hash()} != __hyprland_api_get_client_hash()) {
         HyprlandAPI::addNotification(handle, "[hypractive] Failure in initialization: Version mismatch (headers ver is not equal to running hyprland ver)",
                                      CHyprColor{1.0, 0.2, 0.2, 1.0}, 5000);
@@ -61,14 +56,19 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     registerSettings(handle);
 
-    static auto P = Event::bus()->m_events.window.open.listen([&](PHLWINDOW w) { onNewWindow(w); });
+    const auto decorate = [handle](const PHLWINDOW& window) {
+        // A remapped window can emit window.open again with its decorations intact.
+        for (const auto& decoration : window->presentation().decorations()) {
+            if (dynamic_cast<CHyprdot*>(decoration.get()))
+                return;
+        }
+        HyprlandAPI::addWindowDecoration(handle, window, makeShared<CHyprdot>(window));
+    };
+    static auto listener = Event::bus()->m_events.window.open.listen(decorate);
 
-    // add deco to existing windows
-    for (auto& w : Desktop::windowState()->windows()) {
-        if (w->isHidden() || !w->mapped())
-            continue;
-
-        HyprlandAPI::addWindowDecoration(PHANDLE, w, makeShared<CHyprdot>(w));
+    for (const auto& window : Desktop::windowState()->windows()) {
+        if (window->mapped())
+            decorate(window);
     }
 
     return {"hypractive", "A plugin to add a minimally intrusive active window indicator.", "sh", "1.0"};

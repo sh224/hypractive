@@ -3,9 +3,7 @@
 #include <hyprland/src/config/values/types/BoolValue.hpp>
 #include <hyprland/src/config/values/types/ColorValue.hpp>
 #include <hyprland/src/config/values/types/IntValue.hpp>
-#include <hyprland/src/plugins/PluginAPI.hpp>
-
-inline HANDLE PHANDLE = nullptr;
+#include <hyprland/src/helpers/memory/Memory.hpp>
 
 struct SVars {
     SP<Config::Values::CBoolValue>  enabled;
