@@ -12,6 +12,10 @@ else
   error('Could not configure current C++ compiler (' + cpp_compiler.get_id() + ' ' + cpp_compiler.version() + ') with required C++ standard (C++23)')
 endif
 
+if meson.get_compiler('cpp').get_id() == 'gcc'
+  add_project_arguments('-fno-gnu-unique', language: 'cpp')
+endif
+
 globber = run_command('find', '.', '-name', '*.cpp', check: true)
 src = globber.stdout().strip().split('\n')
 

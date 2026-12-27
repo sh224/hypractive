@@ -1,9 +1,5 @@
-# Else exist specifically for clang
-ifeq ($(CXX),g++)
-    EXTRA_FLAGS = --no-gnu-unique
-else
-    EXTRA_FLAGS =
-endif
+# GNU-unique symbols prevent dlclose; probe support so compiler aliases work too.
+EXTRA_FLAGS := $(shell $(CXX) -fno-gnu-unique -x c++ -fsyntax-only /dev/null >/dev/null 2>&1 && printf '%s' '-fno-gnu-unique')
 
 CXXFLAGS ?= -O2
 CXXFLAGS += -shared -fPIC -std=c++2b
