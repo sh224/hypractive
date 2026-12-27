@@ -67,7 +67,7 @@ void CHyprdot::draw(Render::CRenderContext& ctx, PHLMONITOR pMonitor, const floa
     const auto PDGROUP = vars.decorateGrouped->value();
     if (!PDFLOAT && PWINDOW->isFloating())
         return;
-    if (PDGROUP && PWINDOW->grouping().group())
+    if (!PDGROUP && PWINDOW->grouping().group())
         return;
 
     CDotPassElement::SDotData data;
