@@ -22,14 +22,21 @@ static void onNewWindow(PHLWINDOW window) {
 
 static void registerSettings(HANDLE handle) {
     using namespace Config::Values;
-    const auto add = [handle](auto value) {
+    constexpr auto REFRESH = Config::Supplementary::REFRESH_WINDOW_STATES;
+    const auto     add     = [handle](auto value) {
         if (!HyprlandAPI::addConfigValueV2(handle, value))
             throw std::runtime_error(std::string{"[hypractive] Failed to register "} + value->name());
         return value;
     };
-    const auto addBool  = [&](const char* name, const char* description, bool def) { return add(makeShared<CBoolValue>(name, description, def)); };
-    const auto addInt   = [&](const char* name, const char* description, Config::INTEGER def) { return add(makeShared<CIntValue>(name, description, def)); };
-    const auto addColor = [&](const char* name, const char* description, Config::INTEGER def) { return add(makeShared<CColorValue>(name, description, def)); };
+    const auto addBool = [&](const char* name, const char* description, bool def) {
+        return add(makeShared<CBoolValue>(name, description, def, SBoolValueOptions{.refresh = REFRESH}));
+    };
+    const auto addInt = [&](const char* name, const char* description, Config::INTEGER def) {
+        return add(makeShared<CIntValue>(name, description, def, SIntValueOptions{.refresh = REFRESH}));
+    };
+    const auto addColor = [&](const char* name, const char* description, Config::INTEGER def) {
+        return add(makeShared<CColorValue>(name, description, def, SColorValueOptions{.refresh = REFRESH}));
+    };
 
     vars.enabled          = addBool("plugin:hypractive:enabled", "Whether to show active window indicator", true);
     vars.dotSize          = addInt("plugin:hypractive:dot_size", "Indicator size in logical pixels (minimum 1)", 10);
@@ -52,8 +59,6 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     }
 
     registerSettings(handle);
-
-    HyprlandAPI::reloadConfig();
 
     static auto P = Event::bus()->m_events.window.open.listen([&](PHLWINDOW w) { onNewWindow(w); });
 
