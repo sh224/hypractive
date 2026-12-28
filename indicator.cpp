@@ -17,6 +17,11 @@ class CIndicatorPassElement final : public CRectPassElement {
     const char* passName() override {
         return CIndicator::PASS_NAME;
     }
+
+    // Hyprland's rounded opaque region can hide pixels outside the scaled indicator.
+    CRegion opaqueRegion(Render::CRenderContext&) override {
+        return {};
+    }
 };
 
 CIndicator::CIndicator(const PHLWINDOW& window) : IHyprWindowDecoration(window), m_settings(settingsFor(window)) {}
