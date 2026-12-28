@@ -1,6 +1,6 @@
 # hypractive
 
-Hypractive is a Hyprland plugin that highlights the top-right corner of the focused window.
+Hypractive is a Hyprland plugin that highlights a configurable corner of the focused window.
 
 ![Hypractive marks the focused window with a customizable indicator, shown here as an amber dot on the left window.](images/overview.png)
 
@@ -25,10 +25,11 @@ if hl.get_config("plugin.hypractive.enabled") ~= nil then
         plugin = {
             hypractive = {
                 enabled = true,
+                corner = "top_right",
                 size = 10,
                 color = "#ffffffff",    -- RGBA; follows window opacity
-                offset_x = 0,           -- positive: right
-                offset_y = 0,           -- positive: up
+                inset_x = 0,            -- positive: inward
+                inset_y = 0,            -- positive: inward
                 rounding = -1,          -- negative: window rounding; 0: square
                 decorate_under = false, -- true: behind the window
             },
@@ -37,9 +38,12 @@ if hl.get_config("plugin.hypractive.enabled") ~= nil then
 end
 ```
 
-At zero offset, the indicator is centered on the outer corner of the border. Negative X moves it left;
-negative Y moves it down. Size, offsets and rounding use logical pixels (−32768 to 32767);
-sizes below 1 become 1.
+Available corners: `top_left`, `top_right`, `bottom_left`, `bottom_right`.
+
+At zero inset, the indicator is centered on the selected outer corner of the border.
+Positive insets move it inward; negative insets move it outward.
+
+Size, insets and rounding use logical pixels (−32768 to 32767). Sizes below 1 become 1.
 
 ## Examples
 
@@ -61,8 +65,8 @@ hl.config({
     plugin = { hypractive = {
         size = 18,
         color = "#f7ca88ff",
-        offset_x = -6,
-        offset_y = -6,
+        inset_x = 6,
+        inset_y = 6,
         rounding = 9,
         decorate_under = false,
     } },
@@ -81,8 +85,8 @@ hl.config({
     plugin = { hypractive = {
         size = 10,
         color = "#f7ca88ff",
-        offset_x = -8,
-        offset_y = -8,
+        inset_x = 8,
+        inset_y = 8,
         rounding = 3,
         decorate_under = false,
     } },
@@ -101,8 +105,8 @@ hl.config({
     plugin = { hypractive = {
         size = 18,
         color = "#f7ca88ff",
-        offset_x = -6,
-        offset_y = -6,
+        inset_x = 6,
+        inset_y = 6,
         rounding = 0,
         decorate_under = true,
     } },
@@ -121,8 +125,8 @@ hl.config({
     plugin = { hypractive = {
         size = 24,
         color = "#f7ca88ff",
-        offset_x = -12,
-        offset_y = -12,
+        inset_x = 12,
+        inset_y = 12,
         rounding = 0,
         decorate_under = true,
     } },
@@ -133,9 +137,9 @@ hl.config({
 
 ## Window rules
 
-Use `hypractive:<option>` for any of the seven options in `hl.window_rule`.
-These optional rules hide the indicator on grouped windows and change its size and color
-on workspace 3.
+Use `hypractive:<option>` to override any setting in `hl.window_rule`.
+These optional rules hide the indicator on grouped windows and change its corner,
+size and color on workspace 3.
 
 ```lua
 if hl.get_config("plugin.hypractive.enabled") ~= nil then
@@ -146,6 +150,7 @@ if hl.get_config("plugin.hypractive.enabled") ~= nil then
 
     hl.window_rule({
         match = { workspace = "3" },
+        ["hypractive:corner"] = "bottom_right",
         ["hypractive:size"] = 14,
         ["hypractive:color"] = "#ff8800ff",
     })

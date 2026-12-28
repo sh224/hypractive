@@ -46,7 +46,9 @@ CBox CIndicator::indicatorBox(const PHLWINDOW& window) const {
         return {};
 
     const double size = std::max<int64_t>(1, m_settings.size);
-    return {frame.x + frame.w - size * 0.5 + m_settings.offsetX, frame.y - size * 0.5 - m_settings.offsetY, size, size};
+    const double x    = Layout::edgeLeft(m_settings.corner) ? frame.x + m_settings.insetX : frame.x + frame.w - m_settings.insetX;
+    const double y    = Layout::edgeTop(m_settings.corner) ? frame.y + m_settings.insetY : frame.y + frame.h - m_settings.insetY;
+    return {x - size * 0.5, y - size * 0.5, size, size};
 }
 
 CBox CIndicator::presentedIndicatorBox(const PHLWINDOW& window, const Render::SWindowRenderPresentation& presentation) const {

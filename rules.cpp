@@ -19,6 +19,18 @@
 
 using namespace Desktop::Rule;
 
+std::optional<Layout::eRectCorner> parseCorner(std::string_view raw) {
+    if (raw == "top_left")
+        return Layout::CORNER_TOPLEFT;
+    if (raw == "top_right")
+        return Layout::CORNER_TOPRIGHT;
+    if (raw == "bottom_left")
+        return Layout::CORNER_BOTTOMLEFT;
+    if (raw == "bottom_right")
+        return Layout::CORNER_BOTTOMRIGHT;
+    return std::nullopt;
+}
+
 namespace {
     std::optional<bool> parseBool(std::string_view raw) {
         if (raw == "true" || raw == "1")
@@ -61,9 +73,10 @@ namespace {
 
     SEffect effects[] = {
         {.name = "hypractive:enabled", .apply = applyValue<&SIndicatorSettings::enabled, parseBool>},
+        {.name = "hypractive:corner", .apply = applyValue<&SIndicatorSettings::corner, parseCorner>},
         {.name = "hypractive:size", .apply = applyValue<&SIndicatorSettings::size, parsePixels>},
-        {.name = "hypractive:offset_x", .apply = applyValue<&SIndicatorSettings::offsetX, parsePixels>},
-        {.name = "hypractive:offset_y", .apply = applyValue<&SIndicatorSettings::offsetY, parsePixels>},
+        {.name = "hypractive:inset_x", .apply = applyValue<&SIndicatorSettings::insetX, parsePixels>},
+        {.name = "hypractive:inset_y", .apply = applyValue<&SIndicatorSettings::insetY, parsePixels>},
         {.name = "hypractive:color", .apply = applyValue<&SIndicatorSettings::color, parseColor>},
         {.name = "hypractive:rounding", .apply = applyValue<&SIndicatorSettings::rounding, parsePixels>},
         {.name = "hypractive:decorate_under", .apply = applyValue<&SIndicatorSettings::under, parseBool>},

@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <expected>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -36,11 +37,18 @@ static void registerSettings(HANDLE handle) {
     const auto addColor = [&](const char* name, const char* description, Config::INTEGER def) {
         return add(makeShared<CColorValue>(name, description, def, SColorValueOptions{.refresh = REFRESH}));
     };
+    const auto validateCorner = [](const Config::STRING& value) -> std::expected<void, std::string> {
+        if (!parseCorner(value))
+            return std::unexpected("Expected top_left, top_right, bottom_left or bottom_right");
+        return {};
+    };
 
-    vars.enabled       = addBool("plugin:hypractive:enabled", "Whether to show active window indicator", true);
+    vars.enabled = addBool("plugin:hypractive:enabled", "Whether to show active window indicator", true);
+    vars.corner =
+        add(makeShared<CStringValue>("plugin:hypractive:corner", "Window corner to highlight", "top_right", SStringValueOptions{.validator = validateCorner, .refresh = REFRESH}));
     vars.size          = addPixels("plugin:hypractive:size", "Indicator size in logical pixels (minimum 1)", 10);
-    vars.offsetX       = addPixels("plugin:hypractive:offset_x", "Horizontal offset (positive moves right)", 0);
-    vars.offsetY       = addPixels("plugin:hypractive:offset_y", "Vertical offset (positive moves up)", 0);
+    vars.insetX        = addPixels("plugin:hypractive:inset_x", "Horizontal inset (positive moves inward)", 0);
+    vars.insetY        = addPixels("plugin:hypractive:inset_y", "Vertical inset (positive moves inward)", 0);
     vars.color         = addColor("plugin:hypractive:color", "Color of the indicator", 0xffffffff);
     vars.rounding      = addPixels("plugin:hypractive:rounding", "Indicator corner radius (negative values inherit window rounding)", -1);
     vars.decorateUnder = addBool("plugin:hypractive:decorate_under", "Whether to draw decoration under or over window", false);
