@@ -41,7 +41,8 @@ if hl.get_config("plugin.hypractive.enabled") ~= nil then
 end
 ```
 
-The overview uses the default white indicator in dark mode and blue (`#0969daff`) in light mode.
+The overview uses `inset_x = 3` and `inset_y = 3` to center the dot on the rounded border.
+The dot is white in dark mode and blue (`#0969daff`) in light mode.
 
 Available corners: `top_left`, `top_right`, `bottom_left`, `bottom_right`.
 At zero inset, the indicator is centered on the selected outer corner of the border.
@@ -67,7 +68,7 @@ Size, insets and rounding use logical pixels (−32768 to 32767). Sizes below 1 
 
 ```lua
 hl.config({
-    general = { border_size = 16 },
+    general = { border_size = 3 },
     decoration = { rounding = 8, rounding_power = 2 },
     plugin = { hypractive = {
         corner = "top_right",
@@ -109,7 +110,7 @@ hl.config({
 
 ```lua
 hl.config({
-    general = { border_size = 16 },
+    general = { border_size = 3 },
     decoration = { rounding = 0 },
     plugin = { hypractive = {
         corner = "top_right",
@@ -130,7 +131,7 @@ hl.config({
 
 ```lua
 hl.config({
-    general = { border_size = 16 },
+    general = { border_size = 3 },
     decoration = { rounding = 8, rounding_power = 2 },
     plugin = { hypractive = {
         corner = "top_right",
