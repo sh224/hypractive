@@ -15,14 +15,14 @@ hyprpm add https://github.com/sh224/hypractive
 hyprpm enable hypractive
 ```
 
+For plugin management and autostart, see the
+[official hyprpm documentation](https://wiki.hypr.land/hyprland-plugins/using-plugins#hyprpm).
+
 ## Configure
 
-Add this to `hyprland.lua` (Hyprland 0.57.2). The settings below show the defaults.
-If you already run `hyprpm reload` at startup, skip the first line.
+Add this to your Hyprland Lua configuration. The settings below show the defaults.
 
 ```lua
-hl.on("hyprland.start", function() hl.exec_cmd("hyprpm reload") end)
-
 if hl.get_config("plugin.hypractive.enabled") ~= nil then
     hl.config({
         plugin = {
@@ -47,6 +47,10 @@ Positive insets move it inward; negative insets move it outward.
 Hypractive also works with borderless windows (`general.border_size = 0`).
 
 Size, insets and rounding use logical pixels (−32768 to 32767). Sizes below 1 become 1.
+
+Negative rounding inherits window rounding. Zero produces a square. Positive values
+set the corner radius, capped at half the indicator size. The indicator inherits
+the window's rounding power.
 
 ## Examples
 
