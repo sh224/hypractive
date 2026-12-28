@@ -44,9 +44,7 @@ end
 Available corners: `top_left`, `top_right`, `bottom_left`, `bottom_right`.
 At zero inset, the indicator is centered on the selected outer corner of the border.
 Positive insets move it inward; negative insets move it outward.
-Hypractive also works with borderless windows (`general.border_size = 0`).
-
-Size, insets and rounding use logical pixels (−32768 to 32767). Sizes below 1 become 1.
+Hypractive also works with borderless windows.
 
 Negative rounding inherits window rounding. Zero produces a square. Positive values
 set the corner radius, capped at half the indicator size. The indicator inherits
@@ -158,17 +156,17 @@ hl.config({
 
 ## Window rules
 
-Use `hypractive:<option>` to override any setting in `hl.window_rule`.
-These optional rules hide the indicator on grouped windows and change its corner,
-size and color on workspace 3.
+Use `hypractive:<option>` to override any setting in `hl.window_rule`. For example:
 
 ```lua
 if hl.get_config("plugin.hypractive.enabled") ~= nil then
+    -- Hide the indicator on grouped windows.
     hl.window_rule({
         match = { group = true },
         ["hypractive:enabled"] = false,
     })
 
+    -- Change the indicator's corner, size and color on workspace 3.
     hl.window_rule({
         match = { workspace = "3" },
         ["hypractive:corner"] = "bottom_right",
@@ -179,10 +177,26 @@ end
 ```
 
 The last matching rule wins per option and can override global settings, including
-`enabled = false`. Hyprland's `decorate = false` always hides the indicator.
+`enabled = false`.
 
 <details>
-<summary>Upgrading to Hypractive 4.0</summary>
+<summary>Upgrading from previous versions</summary>
+
+Start with your installed version and follow the steps in order.
+
+### 1.0 → 2.0
+
+Remove `decorate_grouped` and `decorate_floating`.
+Use the first rule above to hide the indicator on grouped windows, or change
+the match to `{ float = true }` for floating windows.
+
+### 2.0 → 3.0
+
+Remove the `dot_` prefix from global settings and window rules. For example,
+`dot_size` becomes `size` and `hypractive:dot_color` becomes `hypractive:color`.
+`enabled` and `decorate_under` are unchanged.
+
+### 3.0 → 4.0
 
 Replace `offset_x` and `offset_y` with `inset_x` and `inset_y` in global settings
 and window rules. To keep the same position, leave `corner` at `top_right` and
@@ -193,13 +207,5 @@ reverse the sign of each value:
 
 The default color is now opaque white (`#ffffffff`). To keep the 3.0 default,
 set `color = "#0000aaff"`.
-
-If upgrading from 1.0 or 2.0, also remove the `dot_` prefix. For example,
-`dot_size` becomes `size` and `hypractive:dot_color` becomes `hypractive:color`.
-`enabled` and `decorate_under` are unchanged.
-
-If upgrading from 1.0, also remove `decorate_grouped` and `decorate_floating`.
-Use the first rule above to hide the indicator on grouped windows, or change
-the match to `{ float = true }` for floating windows.
 
 </details>
