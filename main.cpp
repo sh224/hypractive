@@ -41,7 +41,7 @@ static void registerSettings(HANDLE handle) {
     vars.size          = addPixels("plugin:hypractive:size", "Indicator size in logical pixels (minimum 1)", 10);
     vars.offsetX       = addPixels("plugin:hypractive:offset_x", "Horizontal offset (positive moves right)", 0);
     vars.offsetY       = addPixels("plugin:hypractive:offset_y", "Vertical offset (positive moves up)", 0);
-    vars.color         = addColor("plugin:hypractive:color", "Color of the indicator", 0xff0000aa);
+    vars.color         = addColor("plugin:hypractive:color", "Color of the indicator", 0xffffffff);
     vars.rounding      = addPixels("plugin:hypractive:rounding", "Indicator corner radius (negative values inherit window rounding)", -1);
     vars.decorateUnder = addBool("plugin:hypractive:decorate_under", "Whether to draw decoration under or over window", false);
 }
