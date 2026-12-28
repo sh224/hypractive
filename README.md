@@ -42,7 +42,7 @@ end
 ```
 
 The overview uses `inset_x = 3` and `inset_y = 3` to center the dot on the rounded border.
-The dot is white in dark mode and blue (`#0969daff`) in light mode.
+All screenshots use amber (`#9a6700ff` in light mode, `#d29922ff` in dark mode).
 
 Available corners: `top_left`, `top_right`, `bottom_left`, `bottom_right`.
 At zero inset, the indicator is centered on the selected outer corner of the border.
@@ -59,7 +59,7 @@ Size, insets and rounding use logical pixels (−32768 to 32767). Sizes below 1 
 | **Corner bracket** | **Corner accent** |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="images/dark/bracket.png"><img src="images/light/bracket.png" alt="Thin amber bracket outside a square corner"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/dark/accent.png"><img src="images/light/accent.png" alt="Amber filling the space outside a rounded corner"></picture> |
 | **Inset dot** | **Bottom-left dot** |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="images/dark/inset.png"><img src="images/light/inset.png" alt="Translucent dot inside the top-right corner of a thin border"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/dark/bottom-left.png"><img src="images/light/bottom-left.png" alt="The same dot inside the bottom-left corner"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/dark/inset.png"><img src="images/light/inset.png" alt="Amber dot inside the top-right corner of a thin border"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/dark/bottom-left.png"><img src="images/light/bottom-left.png" alt="The same dot inside the bottom-left corner"></picture> |
 
 ### Configuration
 
@@ -157,7 +157,7 @@ hl.config({
     plugin = { hypractive = {
         corner = "top_right", -- or "bottom_left"
         size = 7,
-        color = "#9a6700aa", -- dark: "#d29922aa"
+        color = "#9a6700ff", -- dark: "#d29922ff"
         inset_x = 10,
         inset_y = 10,
         rounding = 4,
