@@ -88,7 +88,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             decorate(window);
     }
 
-    return {"hypractive", "A plugin to add a minimally intrusive active window indicator.", "sh", "3.0"};
+    return {"hypractive", "A plugin to add a minimally intrusive active window indicator.", "sh", "4.0"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {

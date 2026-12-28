@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.27)
 
 project(hypractive
     DESCRIPTION "hypractive plugin for Hyprland"
-    VERSION 3.0
+    VERSION 4.0
 )
 
 set(CMAKE_CXX_STANDARD 23)

@@ -1,5 +1,5 @@
 project('hypractive', 'cpp',
-  version: '3.0',
+  version: '4.0',
   default_options: ['buildtype=release', 'cpp_std=c++23'],
 )
 

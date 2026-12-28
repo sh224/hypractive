@@ -194,9 +194,19 @@ The last matching rule wins per option and can override global settings, includi
 `enabled = false`. Hyprland's `decorate = false` always hides the indicator.
 
 <details>
-<summary>Upgrading to Hypractive 3.0</summary>
+<summary>Upgrading to Hypractive 4.0</summary>
 
-Remove the `dot_` prefix from global settings and window rules. For example,
+Replace `offset_x` and `offset_y` with `inset_x` and `inset_y` in global settings
+and window rules. To keep the same position, leave `corner` at `top_right` and
+reverse the sign of each value:
+
+- `offset_x = -6` becomes `inset_x = 6`.
+- `["hypractive:offset_y"] = 4` becomes `["hypractive:inset_y"] = -4`.
+
+The default color is now opaque white (`#ffffffff`). To keep the 3.0 default,
+set `color = "#0000aaff"`.
+
+If upgrading from 1.0 or 2.0, also remove the `dot_` prefix. For example,
 `dot_size` becomes `size` and `hypractive:dot_color` becomes `hypractive:color`.
 `enabled` and `decorate_under` are unchanged.
 
