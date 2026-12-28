@@ -41,9 +41,6 @@ if hl.get_config("plugin.hypractive.enabled") ~= nil then
 end
 ```
 
-The overview uses `inset_x = 3` and `inset_y = 3` to center the dot on the rounded border.
-All screenshots use amber (`#9a6700ff` in light mode, `#d29922ff` in dark mode).
-
 Available corners: `top_left`, `top_right`, `bottom_left`, `bottom_right`.
 At zero inset, the indicator is centered on the selected outer corner of the border.
 Positive insets move it inward; negative insets move it outward.
@@ -69,15 +66,12 @@ Size, insets and rounding use logical pixels (−32768 to 32767). Sizes below 1 
 ```lua
 hl.config({
     general = { border_size = 3 },
-    decoration = { rounding = 8, rounding_power = 2 },
     plugin = { hypractive = {
-        corner = "top_right",
         size = 18,
         color = "#9a6700ff", -- dark: "#d29922ff"
         inset_x = 6,
         inset_y = 6,
         rounding = 9,
-        decorate_under = false,
     } },
 })
 ```
@@ -90,15 +84,11 @@ hl.config({
 ```lua
 hl.config({
     general = { border_size = 16 },
-    decoration = { rounding = 0, rounding_power = 2 },
     plugin = { hypractive = {
-        corner = "top_right",
-        size = 10,
         color = "#9a6700ff", -- dark: "#d29922ff"
         inset_x = 8,
         inset_y = 8,
         rounding = 3,
-        decorate_under = false,
     } },
 })
 ```
@@ -111,14 +101,11 @@ hl.config({
 ```lua
 hl.config({
     general = { border_size = 3 },
-    decoration = { rounding = 0 },
     plugin = { hypractive = {
-        corner = "top_right",
         size = 18,
         color = "#9a6700ff", -- dark: "#d29922ff"
         inset_x = 6,
         inset_y = 6,
-        rounding = 0,
         decorate_under = true,
     } },
 })
@@ -132,9 +119,8 @@ hl.config({
 ```lua
 hl.config({
     general = { border_size = 3 },
-    decoration = { rounding = 8, rounding_power = 2 },
+    decoration = { rounding = 8 },
     plugin = { hypractive = {
-        corner = "top_right",
         size = 24,
         color = "#9a6700ff", -- dark: "#d29922ff"
         inset_x = 12,
@@ -153,15 +139,13 @@ hl.config({
 ```lua
 hl.config({
     general = { border_size = 3 },
-    decoration = { rounding = 10, rounding_power = 2 },
+    decoration = { rounding = 10 },
     plugin = { hypractive = {
-        corner = "top_right", -- or "bottom_left"
+        -- corner = "bottom_left",
         size = 7,
         color = "#9a6700ff", -- dark: "#d29922ff"
         inset_x = 10,
         inset_y = 10,
-        rounding = 4,
-        decorate_under = false,
     } },
 })
 ```
